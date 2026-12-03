@@ -65,6 +65,7 @@ body{background:#15181D;display:flex;align-items:center;justify-content:center;m
 .zone-name{font-size:16px;font-weight:600;color:var(--c-text-1);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .st{font-size:12px;padding:3px 9px;border-radius:999px}
 .st.live{background:#E8F8F0;color:var(--c-green)}
+.st.warn{background:#FFF7E6;color:#D97706}
 .zone-seg{font-size:13px;color:var(--c-text-2);margin-top:5px}
 .zone-chev{color:var(--c-text-3)}
 /* 编辑页（音频） */
@@ -149,7 +150,7 @@ body{background:#15181D;display:flex;align-items:center;justify-content:center;m
   <div class="topbar">
     <div class="back" onclick="goApp('settings')">‹</div>
     <h1 id="tb-title">语音灯光和动画</h1>
-    <span class="badge">原型 V1.7 · 仅演示</span>
+    <span class="badge">原型 V2.0 · 仅演示</span>
     <div class="spacer"></div>
     <button class="tabbtn on" id="tab-settings" onclick="goApp('settings')">本体 · 设置页</button>
     <button class="tabbtn" id="tab-map" onclick="goApp('map')">建图 2.0 · 属性弹窗</button>
@@ -203,22 +204,22 @@ body{background:#15181D;display:flex;align-items:center;justify-content:center;m
         <!-- 设置页唯一入口：扫码上传自定义音频 -->
         <div class="group-label">声光警示区</div>
         <div class="card entry" onclick="openQR()">
-          <span class="tag-new">V1.7 调整</span>
+          <span class="tag-new">V2.0 调整</span>
           <div class="row">
             <div style="flex:1">
               <h3>声光警示区自定义音频</h3>
-              <div class="desc">点击弹出扫码上传二维码（mp3 / wav / m4a，≤2MB）。</div>
+              <div class="desc">点击弹出扫码上传二维码（mp3 / wav / m4a，≤2MB）；上传后在音频列表中绑定到警示区。</div>
             </div>
             <span class="chev">›</span>
           </div>
-          <div class="hint" style="margin:10px 2px 0;cursor:pointer" onclick="event.stopPropagation();go('v-zones')">查看 / 管理各区已上传音频 ›</div>
+          <div class="hint" style="margin:10px 2px 0;cursor:pointer" onclick="event.stopPropagation();go('v-zones')">查看 / 管理 / 绑定各区音频 ›</div>
         </div>
       </div>
 
       <!-- ===== 二级页：已上传的自定义音频 ===== -->
       <div class="view" id="v-zones">
         <div class="crumb" onclick="go('v-settings')">语音灯光和动画 <span>›</span> <b>已上传的自定义音频</b></div>
-        <div class="hint" style="margin:0 0 12px">共 <b id="zone-count">0</b> 条自定义音频 · <span style="color:var(--c-red)">被地图声光警示区元素使用中的音频不可删除</span>，需先在地图中切换为其他语音内容</div>
+        <div class="hint" style="margin:0 0 12px">共 <b id="zone-count">0</b> 条自定义音频 · 支持将音频<b>绑定</b>到一个或多个警示区 · <span style="color:var(--c-red)">已绑定警示区的音频不可删除，需先解除绑定</span></div>
         <div id="zone-list"></div>
       </div>
     </div>
@@ -269,11 +270,9 @@ body{background:#15181D;display:flex;align-items:center;justify-content:center;m
   <div class="overlay" id="qr-overlay">
     <div class="qr-box">
       <h3>扫码上传示警音频</h3>
-      <div class="qr-zone" id="qr-zone"></div>
-      <div class="qr-zones" id="qr-zones"></div>
       <canvas id="qr-canvas" width="182" height="182"></canvas>
       <div class="qr-url" id="qr-url"></div>
-      <div class="qr-hint">· 使用手机扫描二维码，在手机端上传示警音频<br>· 支持 mp3 / wav / m4a，≤ 2MB<br>· 二维码 10 分钟内有效，过期后需重新生成<br>· 上传后，在编辑地图元素灯光警示区时，播报语音可选择使用该文件</div>
+      <div class="qr-hint">· 使用手机扫描二维码，在手机端上传示警音频<br>· 支持 mp3 / wav / m4a，≤ 2MB<br>· 二维码 10 分钟内有效，过期后需重新生成<br>· 上传后在本体「已上传的自定义音频」列表中<b>绑定到警示区</b>；绑定后，在<b>建图工具</b>编辑该警示区、警示音选「自定义」时可选用</div>
       <div class="btns">
         <button class="btn-mini primary" onclick="simUpload()">模拟手机上传完成（演示）</button>
         <button class="btn-mini" onclick="closeQR()">关闭</button>
@@ -281,15 +280,29 @@ body{background:#15181D;display:flex;align-items:center;justify-content:center;m
     </div>
   </div>
 
+  <div class="overlay" id="bind-overlay">
+    <div class="qr-box" style="text-align:left">
+      <h3 style="text-align:center">绑定到声光警示区</h3>
+      <div class="qr-zone" id="bind-audio-name" style="display:block;text-align:center">—</div>
+      <div id="bind-list"></div>
+      <div class="hint">勾选该音频绑定的警示区（可多选）。绑定后，在<b>建图工具</b>编辑该警示区、警示音选「自定义」时可选用此音频；解除全部绑定后方可删除音频。</div>
+      <div class="btns">
+        <button class="btn-mini primary" onclick="saveBind()">保存</button>
+        <button class="btn-mini" onclick="closeBind()">取消</button>
+      </div>
+    </div>
+  </div>
+
   <div class="note">
-    <h4>原型说明（V1.2）</h4>
+    <h4>原型说明（V2.0）</h4>
     <b>职责切分</b>：生效时段 + 音频选择 → 建图 2.0 元素属性弹窗（新增两组配置项）；设置页 → 只保留「扫码上传自定义音频」入口。<br><br>
     <b>弹窗新增</b>：① 生效时间（全天生效开关 + 按周时段，最多 3 段，支持跨天）；② 音频选择（勾选警示语音后出现：内置音频库 / 已上传的自定义音频）。<br><br>
     <b>V1.3 调整</b>：设置页「声光警示区自定义音频」卡片点击直接弹出二维码（弹窗内可切换目标警示区，换区换码）。<br><br>
     <b>V1.5 调整</b>：被地图声光警示区元素使用中的自定义音频不可删除——列表中标「使用中」徽标与红色提示，点删除弹提醒「需先在地图中切换为其他语音内容后再删除」；未被使用的音频可直接删除。<br><br>
     <b>V1.6 调整</b>：建图 2.0 属性弹窗移除「警示模式（静音 / 警示）」选择项，弹窗仅保留名称、警示内容、生效时间与音频选择。<br><br>
     <b>V1.7 调整</b>：生效时间固定为「全天生效」，不支持配置时间段（原全天开关与按周时段编辑移除）。<br><br>
-    <b>PRD 影响</b>：三、1 建图 2.0 端补两组属性；设置页仅保留音频上传入口；示警语音格式规范（mp3/wav/m4a，≤2MB）待回写 PRD。
+    <b>职责划分（V2.0 定稿）</b>：① 本体设置页 = 上传 + 绑定——扫码上传后，在音频列表中将音频<b>绑定</b>到一个或多个警示区（绑定弹窗可多选）；② 建图 2.0 = 选用——警示音选「自定义」时，仅展示<b>已绑定到本区</b>的自定义音频；若本区未绑定任何自定义音频，提示用户前往「本体设置页 › 语音灯光和动画 › 声光警示区」绑定。<br><br>
+    <b>删除规则</b>：已绑定警示区的音频不可删除，需先在绑定弹窗中解除全部绑定；解除后可直接删除。<br><br>
   </div>
 </div>
 
@@ -299,13 +312,18 @@ const PRESETS=[
   {id:'p2',name:'前方施工，请绕行',dur:'0:05'},
   {id:'p3',name:'消毒作业中，请勿靠近',dur:'0:06'},
 ];
-let zones=[
-  {id:1,name:'收银台警示区',dlgName:'声光警示区 1',ct:{voice:true,beep:false,lamp:true},audio:{mode:'builtin',preset:'p1',file:null}},
-  {id:2,name:'入口湿滑警示区',dlgName:'声光警示区 2',ct:{voice:false,beep:true,lamp:true},audio:{mode:'builtin',preset:'p2',file:null}},
-  {id:3,name:'广告播报区（ET1）',dlgName:'声光警示区 3',ct:{voice:true,beep:false,lamp:true},audio:{mode:'custom',preset:null,file:{name:'门店周年庆播报.mp3',size:'1.2MB',dur:'0:12',time:'11-17 10:40'}}},
+let AUDIOS=[
+  {id:'a1',name:'门店周年庆播报.mp3',size:'1.2MB',dur:'0:12',time:'11-17 10:40',zones:[3]},
+  {id:'a2',name:'湿滑提示音_门店自录.mp3',size:'860KB',dur:'0:09',time:'11-25 15:20',zones:[]},
+  {id:'a3',name:'欢迎光临提示音.mp3',size:'540KB',dur:'0:06',time:'12-03 10:12',zones:[]},
 ];
-let cur=0;            // 设置页当前操作的区
-let dz=1;             // 建图弹窗当前区（默认声光警示区 2，与截图一致）
+let zones=[
+  {id:1,name:'收银台警示区',dlgName:'声光警示区 1',ct:{voice:true,beep:false,lamp:true},audio:{mode:'builtin',preset:'p1',audioId:null}},
+  {id:2,name:'入口湿滑警示区',dlgName:'声光警示区 2',ct:{voice:false,beep:true,lamp:true},audio:{mode:'builtin',preset:'p2',audioId:null}},
+  {id:3,name:'广告播报区（ET1）',dlgName:'声光警示区 3',ct:{voice:true,beep:false,lamp:true},audio:{mode:'custom',preset:null,audioId:'a1'}},
+];
+let cur=0;            // 设置页当前操作的音频
+let dz=2;             // 建图弹窗当前区
 const $=s=>document.querySelector(s);
 const $$=s=>document.querySelectorAll(s);
 function goApp(a){
@@ -320,49 +338,58 @@ function go(v){['v-settings','v-zones'].forEach(x=>$('#'+x).classList.remove('sh
   $('#tb-title').textContent='语音灯光和动画';}
 function toast(msg,ms){const t=$('#toast');t.textContent=msg||'已保存并下发';t.classList.add('show');clearTimeout(t._tm);t._tm=setTimeout(()=>t.classList.remove('show'),ms||1500)}
 function presetName(z){const p=PRESETS.find(p=>p.id===z.audio.preset);return p?p.name:'未选择'}
+function usersOf(aid){const a=AUDIOS.find(x=>x.id===aid);return a?zones.filter(z=>a.zones.includes(z.id)):[]}
+function boundAudiosOf(zid){return AUDIOS.filter(a=>a.zones.includes(zid))}
 function renderList(){
-  const up=zones.map((z,i)=>({z,i})).filter(o=>o.z.audio.mode==='custom'&&o.z.audio.file);
-  $('#zone-count').textContent=up.length;
+  $('#zone-count').textContent=AUDIOS.length;
   let html='';
-  if(up.length){
-    html=up.map(o=>{
-   const used=o.z.audio.mode==='custom';
+  if(AUDIOS.length){
+    html=AUDIOS.map(a=>{
+   const used=usersOf(a.id);
+   const chips=used.map(z=>z.dlgName).join('、');
    return `
-   <div class="card" style="display:flex;align-items:center;gap:14px;${used?'':''}">
+   <div class="card" style="display:flex;align-items:center;gap:14px">
      <div class="zone-ico">🎵</div>
      <div class="zone-mid">
-       <div class="zone-name">${o.z.audio.file.name} ${used?'<span class="st live">使用中</span>':''}</div>
-       <div class="zone-seg">关联警示区：${o.z.dlgName}（${o.z.name}） · ${o.z.audio.file.size} · ${o.z.audio.file.dur} · 上传于 ${o.z.audio.file.time}${used?'<br><span style="color:var(--c-red)">该文件已被地图声光警示区元素选用为播报语音，不可删除</span>':''}</div>
+       <div class="zone-name">${a.name} ${used.length?'<span class="st live">已绑定 ×'+used.length+'</span>':'<span class="st warn">未绑定</span>'}</div>
+       <div class="zone-seg">绑定警示区：${used.length?chips:'<span style="color:var(--c-text-3)">暂无，点击「绑定警示区」选择（可多选）</span>'}<br>${a.size} · ${a.dur} · 上传于 ${a.time}${used.length?'<br><span style="color:var(--c-red)">已绑定警示区，不可删除；需先解除全部绑定</span>':''}</div>
      </div>
+     <button class="btn-mini ${used.length?'primary':''}" onclick="openBind('${a.id}')">🔗 绑定警示区</button>
      <button class="btn-mini" onclick="toast('试听仅演示')">▶ 试听</button>
-     <button class="btn-mini ${used?'':'danger'}" onclick="delZoneAudio(${o.i})">🗑 删除</button>
+     <button class="btn-mini ${used.length?'':'danger'}" onclick="delAudio('${a.id}')">🗑 删除</button>
    </div>`}).join('');
   }else{
     html='<div class="card" style="text-align:center;padding:36px 20px"><div style="font-size:34px">🎵</div><div style="font-size:15px;color:var(--c-text-1);margin-top:10px;font-weight:600">暂无自定义音频</div><div class="desc">返回设置页点击「声光警示区自定义音频」卡片扫码上传</div></div>';
   }
-  const rest=zones.filter(z=>!(z.audio.mode==='custom'&&z.audio.file)).map(z=>z.dlgName);
-  if(rest.length)html+=`<div class="hint" style="margin-top:4px">${rest.join('、')}暂无自定义音频，可在设置页点击卡片扫码上传；未上传时该区示警回退内置音频。</div>`;
+  html+=`<div class="hint" style="margin-top:4px">绑定流程在本体完成：点击「绑定警示区」将音频绑定到一个或多个警示区；绑定后，在<b>建图工具</b>编辑该警示区、警示音选「自定义」时可选用此音频。</div>`;
   $('#zone-list').innerHTML=html}
-function delZoneAudio(i){
-  const z=zones[i];
-  if(z.audio.mode==='custom'){
-    toast('「'+z.audio.file.name+'」已被地图声光警示区元素使用，无法删除。请先在建图工具的元素属性中将其切换为其他语音内容，再删除',4200);
+function delAudio(aid){
+  const a=AUDIOS.find(a=>a.id===aid),used=usersOf(aid);
+  if(used.length){
+    toast('「'+a.name+'」已绑定 '+used.map(z=>z.dlgName).join('、')+'，无法删除。请先在「绑定警示区」中解除全部绑定',4200);
     return}
-  z.audio={mode:'builtin',preset:z.audio.preset||'p1',file:null};
-  renderList();renderDlg();toast('已删除自定义音频，该区示警回退内置音频')}
-/* ===== 扫码 ===== */
+  AUDIOS=AUDIOS.filter(a=>a.id!==aid);
+  renderList();renderDlg();toast('已删除自定义音频')}
+/* ===== 绑定弹窗（设置页） ===== */
+let bindAid=null;
+function openBind(aid){
+  bindAid=aid;
+  const a=AUDIOS.find(x=>x.id===aid);
+  $('#bind-audio-name').textContent=a.name;
+  $('#bind-list').innerHTML=zones.map(z=>`
+    <div class="ct-row ${a.zones.includes(z.id)?'on':''}" id="bind-z${z.id}" onclick="this.classList.toggle('on')"><span class="cb">✓</span>${z.dlgName}（${z.name}）</div>`).join('');
+  $('#bind-overlay').classList.add('show')}
+function closeBind(){$('#bind-overlay').classList.remove('show')}
+function saveBind(){
+  const a=AUDIOS.find(x=>x.id===bindAid);
+  a.zones=zones.filter(z=>$('#bind-z'+z.id).classList.contains('on')).map(z=>z.id);
+  // 若该音频被解绑后，原选用它的区不再可用，则回退到内置音频
+  zones.forEach(z=>{if(z.audio.mode==='custom'&&z.audio.audioId===a.id&&!a.zones.includes(z.id)){z.audio.mode='builtin';z.audio.preset=z.audio.preset||'p1';z.audio.audioId=null}});
+  closeBind();renderList();renderDlg();
+  toast(a.zones.length?('已绑定到 '+a.zones.length+' 个警示区'):'已解除全部绑定')}/* ===== 扫码 ===== */
 function openQR(){
-  renderQRZones();
-  $('#qr-zone').textContent='目标警示区：'+zones[cur].dlgName;
-  $('#qr-url').textContent=location.origin+location.pathname.replace('index.html','')+'upload?zone='+zones[cur].id+'&t='+Date.now().toString(36);
-  $('#qr-overlay').classList.add('show');drawQR(zones[cur].id+7)}
-function renderQRZones(){
-  $('#qr-zones').innerHTML=zones.map((z,i)=>
-    `<span class="pill ${i===cur?'on':''}" onclick="pickQRZone(${i})">${z.dlgName}</span>`).join('')}
-function pickQRZone(i){cur=i;renderQRZones();
-  $('#qr-zone').textContent='目标警示区：'+zones[cur].dlgName;
-  $('#qr-url').textContent=location.origin+location.pathname.replace('index.html','')+'upload?zone='+zones[cur].id+'&t='+Date.now().toString(36);
-  drawQR(zones[cur].id+7);toast('已切换到 '+zones[cur].dlgName)}
+  $('#qr-url').textContent=location.origin+location.pathname.replace('index.html','')+'upload?t='+Date.now().toString(36);
+  $('#qr-overlay').classList.add('show');drawQR(7)}
 function closeQR(){$('#qr-overlay').classList.remove('show')}
 function drawQR(seed){
   const c=$('#qr-canvas'),x=c.getContext('2d'),N=26,W=182,CS=Math.floor(W/N);
@@ -379,8 +406,10 @@ function drawQR(seed){
   finder(0,0);finder(N-7,0);finder(0,N-7)}
 function simUpload(){
   const d=new Date(),p=n=>String(n).padStart(2,'0');
-  zones[cur].audio={mode:'custom',preset:null,file:{name:'警告提示音_门店自录.mp3',size:'860KB',dur:'0:09',time:`${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`}};
-  closeQR();renderDlg();renderList();toast('音频已上传并关联至 '+zones[cur].dlgName)}
+  const aid='a'+Date.now().toString(36);
+  AUDIOS.push({id:aid,name:'警告提示音_门店自录.mp3',size:'860KB',dur:'0:09',time:`${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`,zones:[]});
+  closeQR();renderList();
+  toast('上传完成，可在列表中绑定到警示区')}
 /* ===== 建图 2.0 属性弹窗 ===== */
 function pickZone(i){dz=i;renderDlg();toast('已切换到 '+zones[dz].dlgName)}
 function renderDlg(){
@@ -394,21 +423,25 @@ function renderDlgAudio(){
   const z=zones[dz],on=z.ct.voice;
   let list='';
   if(on){
+    const bound=boundAudiosOf(z.id);
     list=`
      <div class="flabel">音频选择 <span style="font-weight:400;font-size:12px;color:var(--c-text-3)">（V1.2 新增）</span></div>
      <div class="audio-src-row ${z.audio.mode==='builtin'?'on':''}" onclick="setDlgAudio('builtin')"><span class="rd"></span>🎵 内置音频库</div>
      ${z.audio.mode==='builtin'?PRESETS.map(p=>`
        <div class="audio-src-row ${z.audio.preset===p.id?'on':''}" style="margin-left:18px" onclick="setDlgPreset('${p.id}')"><span class="rd"></span>🔈 ${p.name}<span class="dur">${p.dur}</span></div>`).join(''):''}
-     <div class="audio-src-row ${z.audio.mode==='custom'?'on':''}" onclick="setDlgAudio('custom')"><span class="rd"></span>📱 自定义音频（设置页扫码上传）</div>
-     ${z.audio.mode==='custom'?(z.audio.file?`
-       <div class="audio-src-row on" style="margin-left:18px"><span class="rd"></span>🎵 ${z.audio.file.name}<span class="dur">${z.audio.file.dur}</span></div>`
-       :`<div class="hint" style="margin:0 0 8px 18px;color:var(--c-red)">该区尚未上传自定义音频，请到<b>设置页 › 声光警示区自定义音频</b>扫码上传</div>`):''}
-     <div class="hint" style="margin-top:0">自定义音频文件在设置页扫码上传，此处仅选择使用。</div>`;
+     <div class="audio-src-row ${z.audio.mode==='custom'?'on':''}" onclick="setDlgAudio('custom')"><span class="rd"></span>📱 自定义音频${bound.length?('（已绑定 '+bound.length+' 条）'):''}</div>
+     ${z.audio.mode==='custom'?(bound.length?bound.map(a=>`
+       <div class="audio-src-row ${z.audio.audioId===a.id?'on':''}" style="margin-left:18px" onclick="setDlgCustomAudio('${a.id}')"><span class="rd"></span>🎵 ${a.name}<span class="dur">${a.dur}</span></div>`).join('')
+       :`<div class="hint" style="margin:0 0 8px 18px;color:var(--c-red)">该区暂未绑定自定义音频，请前往<b>本体设置页 › 语音灯光和动画 › 声光警示区</b>进行绑定</div>`):''}
+     <div class="hint" style="margin-top:0">自定义音频在本体设置页上传并绑定到本区后方可选用；一个音频可绑定多个警示区。</div>`;
   }
   $('#dlg-audio').innerHTML=list}
 function setDlgAudio(m){if(zones[dz].audio.mode===m)return;zones[dz].audio.mode=m;
   if(m==='builtin'&&!zones[dz].audio.preset)zones[dz].audio.preset='p1';
+  if(m==='custom'){const b=boundAudiosOf(zones[dz].id);zones[dz].audio.audioId=b.length?b[0].id:null;
+    if(!b.length)toast('本区暂未绑定自定义音频，请到本体设置页绑定',2600)}
   renderDlgAudio();chk();toast()}
+function setDlgCustomAudio(aid){zones[dz].audio.audioId=aid;renderDlgAudio();toast()}
 function setDlgPreset(p){zones[dz].audio.preset=p;renderDlgAudio();toast()}
 function chk(){
   const z=zones[dz],b=$('#chk-demo');
